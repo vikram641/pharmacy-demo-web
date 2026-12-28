@@ -1,0 +1,1 @@
+{"name":"medical-store-demo","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"react":"^18.3.1","react-dom":"^18.3.1","qrcode.react":"^4.1.0"},"devDependencies":{"vite":"^5.4.11","@vitejs/plugin-react":"^4.3.4"}}

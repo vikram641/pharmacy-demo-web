@@ -1,0 +1,78 @@
+import {useEffect,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {QRCodeSVG} from 'qrcode.react'
+import hero from './img/hero.jpg'
+import tab from './img/tab.jpg'
+import cap from './img/cap.jpg'
+import pharm from './img/pharm.jpg'
+import './app.css'
+
+// Change store details here
+const STORE={name:'Sharma Medical Store',area:'Gomti Nagar, Kanpur',phone:'+91 00000 00000',address:'Shop No. 14, Main Market, Gomti Nagar, Kanpur (sample)',hours:'9:00 AM – 9:30 PM'}
+const TEL='tel:'+STORE.phone.replace(/\s/g,'')
+const MEDS=[
+ {n:'Dolo 650 mg',p:'Strip of 15 Tablets',r:30.9,c:'Fever & Pain',img:tab},
+ {n:'Pan-D Capsule',p:'Strip of 15 Capsules',r:199,c:'Stomach & Gas',rx:true,img:cap},
+ {n:'Glycomet 500 mg',p:'Strip of 20 Tablets',r:42.5,c:'Sugar & BP',rx:true,img:tab},
+ {n:'Telma 40 Tablet',p:'Strip of 15 Tablets',r:184,c:'Sugar & BP',rx:true,img:tab},
+ {n:'Becosules Z',p:'Strip of 20 Capsules',r:54.6,c:'Vitamins',img:cap},
+ {n:'Crocin Advance',p:'Strip of 15 Tablets',r:28,c:'Fever & Pain',out:true,img:tab}]
+const PAGES=[['home','Home'],['medicines','Medicines'],['services','Services'],['store','Store Info'],['upload','Upload Excel']]
+const rs=v=>'₹'+v.toFixed(2)
+
+function Card({m,add,qty}){return <div className="card med">
+ <img src={m.img} alt="" /><h3>{m.n}</h3><p>{m.p}</p>
+ <div className="row"><b>{rs(m.r)}</b><span className={m.rx?'tag rx':'tag'}>{m.rx?'Rx required':'OTC'}</span></div>
+ <span className={m.out?'bad':'ok'}>{m.out?'Out of stock':'In stock'}</span>
+ {qty?<div className="qty inline"><button aria-label="Decrease" onClick={()=>add(m.n,-1)}>−</button><b>{qty} in cart</b><button aria-label="Increase" onClick={()=>add(m.n,1)}>+</button></div>:<button className="btn" disabled={m.out} onClick={()=>add(m.n,1)}>{m.out?'Currently unavailable':'Add to cart'}</button>}</div>}
+
+function Upload(){
+ const [file,setFile]=useState('')
+ const [step,setStep]=useState(0)
+ return <><h1>Upload Price List</h1><p>For store owners. Demo only: your file is not read or saved, and the preview shows sample rows.</p>
+ <div className="card center">
+  <input type="file" accept=".xlsx,.xls,.csv" onChange={e=>{setFile(e.target.files[0]?.name||'');setStep(0)}}/>
+  <button className="btn" disabled={!file} onClick={()=>setStep(1)}>Preview</button></div>
+ {step>0&&<div className="card scroll"><h3>Preview: {file}</h3><table><thead><tr><th>Medicine</th><th>Pack</th><th>MRP</th><th>Stock</th></tr></thead>
+  <tbody>{MEDS.map(m=><tr key={m.n}><td>{m.n}</td><td>{m.p}</td><td>{rs(m.r)}</td><td>{m.out?'Out of stock':'In stock'}</td></tr>)}</tbody></table>
+  <button className="btn" onClick={()=>setStep(2)}>Publish price list</button>
+  {step===2&&<p className="ok" role="status">Demo complete: on a live website the price list would now be updated.</p>}</div>}</>}
+
+function App(){
+ const read=()=>location.hash.slice(1)||'home'
+ const [page,setPage]=useState(read)
+ const [cart,setCart]=useState({})
+ const [q,setQ]=useState('')
+ const [cat,setCat]=useState('All')
+ useEffect(()=>{const f=()=>{setPage(read());scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[])
+ const add=(n,d)=>setCart(c=>{const x={...c,[n]:(c[n]||0)+d};if(x[n]<1)delete x[n];return x})
+ const items=MEDS.filter(m=>cart[m.n])
+ const count=items.reduce((s,m)=>s+cart[m.n],0)
+ const total=items.reduce((s,m)=>s+cart[m.n]*m.r,0)
+ const list=MEDS.filter(m=>(cat==='All'||m.c===cat)&&m.n.toLowerCase().includes(q.trim().toLowerCase()))
+ return <>
+ <div className="demo">Demo website: store, licence, prices and phone number are samples.</div>
+ <header><a className="logo" href="#home"><b>{STORE.name}</b><small>{STORE.area}</small></a>
+  <nav>{PAGES.map(([id,t])=><a key={id} href={'#'+id} className={page===id?'on':''}>{t}</a>)}</nav>
+  <a href="#cart" className="cartlink">Cart <i>{count}</i></a><a className="btn" href={TEL}>Call</a></header>
+ <main>
+ {page==='home'&&<><section className="card hero"><div><h1>Order medicines from home</h1><p>No login or online payment. Just order over a phone call.</p><a className="btn" href="#medicines">View medicines</a> <a className="btn ghost" href={TEL}>Call now</a></div><img src={hero} alt="Smiling pharmacist holding a medicine bottle" /></section>
+  <h2>Popular medicines</h2><div className="grid">{MEDS.slice(0,3).map(m=><Card key={m.n} m={m} add={add} qty={cart[m.n]}/>)}</div>
+  <h2>Ordering is easy</h2><div className="grid">{['1. Add medicines to cart','2. Confirm your order by phone','3. Pay cash on delivery'].map(s=><div className="card" key={s}>{s}</div>)}</div></>}
+ {page==='medicines'&&<><h1>Medicines</h1><input type="search" placeholder="Search medicines" value={q} onChange={e=>setQ(e.target.value)}/>
+  <div className="chips">{['All','Fever & Pain','Sugar & BP','Stomach & Gas','Vitamins'].map(c=><button key={c} className={cat===c?'on':''} onClick={()=>setCat(c)}>{c}</button>)}</div>
+  <div className="grid">{list.map(m=><Card key={m.n} m={m} add={add} qty={cart[m.n]}/>)}</div>{!list.length&&<p>No medicine found. Call us to ask.</p>}</>}
+ {page==='cart'&&<><h1>Your Cart</h1>{!items.length?<div className="card center"><img className="round" src={hero} alt=""/><p>Your cart is empty.</p><a className="btn" href="#medicines">View medicines</a></div>:<div className="split">
+  <div>{items.map(m=><div className="card row" key={m.n}><div><b>{m.n}</b><p>{m.p}</p></div><div className="qty"><button aria-label="Decrease" onClick={()=>add(m.n,-1)}>−</button>{cart[m.n]}<button aria-label="Increase" onClick={()=>add(m.n,1)}>+</button></div><b>{rs(cart[m.n]*m.r)}</b></div>)}</div>
+  <div className="card"><h3>Order summary</h3><div className="row"><span>{count} items</span><b>{rs(total)}</b></div><p className="note">A doctor's prescription is required for Rx medicines.</p><a className="btn full" href={TEL}>Call to order</a><p>{STORE.phone}</p></div></div>}</>}
+ {page==='services'&&<><h1>Our Services</h1><div className="grid">{[['Home Delivery','Confirm area, time and delivery charge over the phone.'],['Prescription Medicines','Get Rx medicines by showing your prescription.'],['Talk to Pharmacist','Ask how to take your medicine over the phone.']].map(([t,d])=><div className="card" key={t}><h3>{t}</h3><p>{d}</p><a className="btn ghost" href={TEL}>Call now</a></div>)}</div></>}
+ {page==='store'&&<><h1>Store Information</h1><div className="split">
+  <dl className="card">{[['Drug licence number','SAMPLE-UP-20B-0000'],['Licensee','R. K. Sharma (sample)'],['Address',STORE.address],['Phone',STORE.phone],['Last stock update','28 Dec 2026']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  <div className="card center"><img className="round" src={pharm} alt="Sample pharmacist"/><h3>Rajesh Kumar Sharma (sample)</h3><p>Registration No. SAMPLE-00000</p><div className="qr"><QRCodeSVG value={location.origin} size={130}/></div><p>Scan to open this website</p></div></div></>}
+ {page==='upload'&&<Upload/>}
+ </main>
+ <footer><b>{STORE.name}</b><p>{STORE.address}<br/>{STORE.hours}</p></footer>
+ <div className="bar"><a className="btn ghost" href="#cart">Cart ({count})</a><a className="btn" href={TEL}>Call now</a></div>
+ </>
+}
+createRoot(document.getElementById('root')).render(<App/>)
