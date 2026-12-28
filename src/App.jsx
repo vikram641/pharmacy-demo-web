@@ -20,7 +20,7 @@ const MEDS=[
  {n:'Telma 40 Tablet',p:'Strip of 15 Tablets',r:184,c:'Sugar & BP',rx:true,img:tab},
  {n:'Becosules Z',p:'Strip of 20 Capsules',r:54.6,c:'Vitamins',img:cap},
  {n:'Crocin Advance',p:'Strip of 15 Tablets',r:28,c:'Fever & Pain',out:true,img:tab}]
-const PAGES=[['home','Home'],['medicines','Medicines'],['services','Services'],['store','Store Info'],['upload','Upload Excel'],['compliance','Safety & Policies'],['track','Track Request']]
+const PAGES=[['home','Home'],['medicines','Medicines'],['services','Services'],['store','Store Info'],['compliance','Safety & Policies'],['track','Track Request']]
 const rs=v=>'₹'+v.toFixed(2)
 
 function Card({m,add,qty}){return <div className="card med">
@@ -53,6 +53,8 @@ function App(){
  const [consent,setConsent]=useState(false)
  const [request,setRequest]=useState(null)
  const [sort,setSort]=useState('default')
+ const [account,setAccount]=useState(null)
+ const [role,setRole]=useState('customer')
  useEffect(()=>{const f=()=>{setPage(read());scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[])
  const add=(n,d)=>setCart(c=>{const x={...c,[n]:(c[n]||0)+d};if(x[n]<1)delete x[n];return x})
  const items=MEDS.filter(m=>cart[m.n])
@@ -64,7 +66,7 @@ function App(){
  <div className="demo">Demo website: store, licence, prices and phone number are samples.</div>
  <header><a className="logo" href="#home"><b>{STORE.name}</b><small>{STORE.area}</small></a>
   <nav>{PAGES.map(([id,t])=><a key={id} href={'#'+id} className={page===id?'on':''}>{t}</a>)}</nav>
-  <a href="#cart" className="cartlink">Cart <i>{count}</i></a><a className="btn" href={TEL}>Call</a></header>
+  <a className="account-link" href={account?'#account':'#login'}>{account?'My account':'Login'}</a><a href="#cart" className="cartlink">Cart <i>{count}</i></a><a className="btn" href={TEL}>Call</a></header>
  <main className={page==='home'?'home-page':'inner-page'}>
  {page==='home'&&<div className="home">
  <section className="card homehero"><div className="hero-main"><div><span className="eyebrow">✦ YOUR NEIGHBOURHOOD PHARMACY</span><h1>Healthcare, closer to home.</h1><p>Find your everyday medicines, explore pharmacy services and prepare a request for pharmacist review.</p><div className="actions"><a className="btn" href="#medicines">Browse medicines →</a><a className="btn ghost" href="#contact">Contact pharmacy</a></div></div><img src={heroArt} alt="Illustrated pharmacist at a pharmacy counter"/></div><div className="hero-benefits">{[['↗','Local delivery','Subject to eligibility'],['✓','Medicine safety','Prescription-first process'],['⌂','Store pickup','Collect after confirmation'],['✚','Pharmacist support','Verification required']].map(([i,t,d])=><div key={t}>{t==='Local delivery'?<img className="benefit-art" src={deliveryArt} alt=""/>:t==='Pharmacist support'?<img className="benefit-art" src={consultArt} alt=""/>:<span className="mini-icon">{i}</span>}<div><b>{t}</b><small>{d}</small></div></div>)}</div></section>
@@ -97,7 +99,10 @@ function App(){
  ['Grievance redressal','Verified grievance officer name, email, telephone and complaint process must be configured before launch.'],
  ['Terms of use','Educational demonstration only. No diagnosis, medical advice, sale, payment or dispensing takes place. Consult a qualified healthcare professional.']
  ].map(([t,d])=><details className="card" key={t}><summary>{t}</summary><p>{d}</p></details>)}</div><p><a href="https://cdsco.gov.in/" target="_blank" rel="noreferrer">Official CDSCO resources ↗</a></p></>}
- {page==='upload'&&<Upload/>}
+ {page==='login'&&<><PageHero title="Welcome to your pharmacy" description="Explore customer or store-owner access in this interactive demo." art={consultArt}/><div className="card login-card"><h2>Sign in</h2><p>Choose a demo account. No real credentials are required or collected.</p><div className="chips">{['customer','admin'].map(x=><button key={x} className={role===x?'on':''} onClick={()=>setRole(x)}>{x==='customer'?'Customer':'Store owner'}</button>)}</div><label>Demo account<input readOnly value={role==='admin'?'owner@example.invalid':'customer@example.invalid'}/></label><button className="btn full" onClick={()=>{setAccount(role);location.hash=role==='admin'?'admin':'account'}}>Continue as {role==='admin'?'store owner':'customer'}</button><p className="note">Simulated login only. Production authentication and server-side access control are not connected.</p></div></>}
+ {page==='account'&&<><PageHero title="My account" description="Manage your demo session and requests." art={consultArt}/><div className="card">{account?<><h3>{account==='admin'?'Store owner':'Customer'} demo account</h3><div className="actions"><a className="btn" href={account==='admin'?'#admin':'#track'}>{account==='admin'?'Admin dashboard':'My requests'}</a><button className="btn ghost" onClick={()=>{setAccount(null);location.hash='home'}}>Sign out</button></div></>:<a className="btn" href="#login">Sign in</a>}</div></>}
+ {page==='admin'&&(account==='admin'?<><PageHero title="Store owner dashboard" description="Manage sample inventory and explore store administration." label="ADMIN DEMO"/><div className="grid">{[['Catalogue items',MEDS.length],['Available items',MEDS.filter(m=>!m.out).length],['Demo requests',request?1:0]].map(([t,v])=><div className="card" key={t}><p>{t}</p><h2>{v}</h2></div>)}</div><div className="card"><h3>Inventory management</h3><p>Preview a sample medicine price list.</p><a className="btn" href="#upload">Upload Excel</a></div><button className="btn ghost" onClick={()=>{setAccount(null);location.hash='home'}}>Sign out</button></>:<div className="card"><h2>Store owner access required</h2><a className="btn" href="#login" onClick={()=>setRole('admin')}>Sign in as store owner</a></div>)}
+ {page==='upload'&&(account==='admin'?<><a href="#admin" className="crumb">← Admin dashboard</a><Upload/></>:<div className="card"><h2>Store owner access required</h2><a className="btn" href="#login" onClick={()=>setRole('admin')}>Sign in as store owner</a></div>)}
  </main>
  <footer className="site-footer"><div><b>{STORE.name}</b><p>{STORE.address}<br/>{STORE.hours}</p><small>Demonstration website only.</small></div><div><h3>Explore</h3><a href="#medicines">Medicines</a><a href="#services">Our services</a><a href="#store">Store information</a></div><div><h3>Support</h3><a href="#contact">Contact & grievance</a><a href="#track">Track request</a><a href="#cart">Your cart</a></div><div><h3>Safety & policies</h3><a href="#compliance">Privacy, terms & refunds</a><p>Prescription review and licence verification are required before real fulfilment.</p></div></footer>
  <div className="bar"><a className="btn ghost" href="#cart">Cart ({count})</a><a className="btn" href={TEL}>Call now</a></div>
