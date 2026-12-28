@@ -9,7 +9,7 @@ import './app.css'
 
 // Change store details here
 const STORE={name:'Sharma Medical Store',area:'Gomti Nagar, Kanpur',phone:'+91 00000 00000',address:'Shop No. 14, Main Market, Gomti Nagar, Kanpur (sample)',hours:'9:00 AM – 9:30 PM'}
-const TEL='tel:'+STORE.phone.replace(/\s/g,'')
+const TEL='#contact'
 const MEDS=[
  {n:'Dolo 650 mg',p:'Strip of 15 Tablets',r:30.9,c:'Fever & Pain',img:tab},
  {n:'Pan-D Capsule',p:'Strip of 15 Capsules',r:199,c:'Stomach & Gas',rx:true,img:cap},
@@ -17,7 +17,7 @@ const MEDS=[
  {n:'Telma 40 Tablet',p:'Strip of 15 Tablets',r:184,c:'Sugar & BP',rx:true,img:tab},
  {n:'Becosules Z',p:'Strip of 20 Capsules',r:54.6,c:'Vitamins',img:cap},
  {n:'Crocin Advance',p:'Strip of 15 Tablets',r:28,c:'Fever & Pain',out:true,img:tab}]
-const PAGES=[['home','Home'],['medicines','Medicines'],['services','Services'],['store','Store Info'],['upload','Upload Excel']]
+const PAGES=[['home','Home'],['medicines','Medicines'],['services','Services'],['store','Store Info'],['upload','Upload Excel'],['compliance','Safety & Policies'],['track','Track Request']]
 const rs=v=>'₹'+v.toFixed(2)
 
 function Card({m,add,qty}){return <div className="card med">
@@ -44,34 +44,53 @@ function App(){
  const [cart,setCart]=useState({})
  const [q,setQ]=useState('')
  const [cat,setCat]=useState('All')
+ const [method,setMethod]=useState('pickup')
+ const [rx,setRx]=useState(false)
+ const [consent,setConsent]=useState(false)
+ const [request,setRequest]=useState(null)
+ const [sort,setSort]=useState('default')
  useEffect(()=>{const f=()=>{setPage(read());scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[])
  const add=(n,d)=>setCart(c=>{const x={...c,[n]:(c[n]||0)+d};if(x[n]<1)delete x[n];return x})
  const items=MEDS.filter(m=>cart[m.n])
  const count=items.reduce((s,m)=>s+cart[m.n],0)
  const total=items.reduce((s,m)=>s+cart[m.n]*m.r,0)
- const list=MEDS.filter(m=>(cat==='All'||m.c===cat)&&m.n.toLowerCase().includes(q.trim().toLowerCase()))
+ const list=MEDS.filter(m=>(cat==='All'||m.c===cat)&&m.n.toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>sort==='low'?a.r-b.r:sort==='high'?b.r-a.r:0)
+ const needsRx=items.some(m=>m.rx)
  return <>
  <div className="demo">Demo website: store, licence, prices and phone number are samples.</div>
  <header><a className="logo" href="#home"><b>{STORE.name}</b><small>{STORE.area}</small></a>
   <nav>{PAGES.map(([id,t])=><a key={id} href={'#'+id} className={page===id?'on':''}>{t}</a>)}</nav>
   <a href="#cart" className="cartlink">Cart <i>{count}</i></a><a className="btn" href={TEL}>Call</a></header>
  <main>
- {page==='home'&&<><section className="card hero"><div><h1>Order medicines from home</h1><p>No login or online payment. Just order over a phone call.</p><a className="btn" href="#medicines">View medicines</a> <a className="btn ghost" href={TEL}>Call now</a></div><img src={hero} alt="Smiling pharmacist holding a medicine bottle" /></section>
-  <h2>Popular medicines</h2><div className="grid">{MEDS.slice(0,3).map(m=><Card key={m.n} m={m} add={add} qty={cart[m.n]}/>)}</div>
-  <h2>Ordering is easy</h2><div className="grid">{['1. Add medicines to cart','2. Confirm your order by phone','3. Pay cash on delivery'].map(s=><div className="card" key={s}>{s}</div>)}</div></>}
+ {page==='home'&&<><section className="card hero"><div><h1>Order medicines from home</h1><p>Explore your neighbourhood pharmacy. Browse sample products, prepare a request and discover our pharmacist-led service.</p><a className="btn" href="#medicines">View medicines</a> <a className="btn ghost" href={TEL}>Call now</a></div><img src={hero} alt="Smiling pharmacist holding a medicine bottle" /></section>
+  <div className="trust"><span>Prescription-first workflow</span><span>Transparent sample pricing</span><span>Local pickup & delivery</span></div><h2>Popular medicines</h2><div className="grid">{MEDS.slice(0,3).map(m=><Card key={m.n} m={m} add={add} qty={cart[m.n]}/>)}</div>
+  <h2>Ordering is easy</h2><div className="grid">{['1. Add medicines to cart','2. Pharmacist reviews your request','3. Confirm pickup or eligible delivery'].map(s=><div className="card" key={s}>{s}</div>)}</div></>}
  {page==='medicines'&&<><h1>Medicines</h1><input type="search" placeholder="Search medicines" value={q} onChange={e=>setQ(e.target.value)}/>
-  <div className="chips">{['All','Fever & Pain','Sugar & BP','Stomach & Gas','Vitamins'].map(c=><button key={c} className={cat===c?'on':''} onClick={()=>setCat(c)}>{c}</button>)}</div>
+  <label>Sort products <select value={sort} onChange={e=>setSort(e.target.value)}><option value="default">Recommended</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label><div className="chips">{['All','Fever & Pain','Sugar & BP','Stomach & Gas','Vitamins'].map(c=><button key={c} className={cat===c?'on':''} onClick={()=>setCat(c)}>{c}</button>)}</div>
   <div className="grid">{list.map(m=><Card key={m.n} m={m} add={add} qty={cart[m.n]}/>)}</div>{!list.length&&<p>No medicine found. Call us to ask.</p>}</>}
  {page==='cart'&&<><h1>Your Cart</h1>{!items.length?<div className="card center"><img className="round" src={hero} alt=""/><p>Your cart is empty.</p><a className="btn" href="#medicines">View medicines</a></div>:<div className="split">
   <div>{items.map(m=><div className="card row" key={m.n}><div><b>{m.n}</b><p>{m.p}</p></div><div className="qty"><button aria-label="Decrease" onClick={()=>add(m.n,-1)}>−</button>{cart[m.n]}<button aria-label="Increase" onClick={()=>add(m.n,1)}>+</button></div><b>{rs(cart[m.n]*m.r)}</b></div>)}</div>
-  <div className="card"><h3>Order summary</h3><div className="row"><span>{count} items</span><b>{rs(total)}</b></div><p className="note">A doctor's prescription is required for Rx medicines.</p><a className="btn full" href={TEL}>Call to order</a><p>{STORE.phone}</p></div></div>}</>}
+  <div className="card"><h3>Order summary</h3><div className="row"><span>{count} items</span><b>{rs(total)}</b></div><p className="note">A doctor's prescription is required for Rx medicines.</p><a className="btn full" href="#checkout">Continue to demo checkout</a><p>No real orders or payments.</p></div></div>}</>}
  {page==='services'&&<><h1>Our Services</h1><div className="grid">{[['Home Delivery','Confirm area, time and delivery charge over the phone.'],['Prescription Medicines','Get Rx medicines by showing your prescription.'],['Talk to Pharmacist','Ask how to take your medicine over the phone.']].map(([t,d])=><div className="card" key={t}><h3>{t}</h3><p>{d}</p><a className="btn ghost" href={TEL}>Call now</a></div>)}</div></>}
  {page==='store'&&<><h1>Store Information</h1><div className="split">
-  <dl className="card">{[['Drug licence number','SAMPLE-UP-20B-0000'],['Licensee','R. K. Sharma (sample)'],['Address',STORE.address],['Phone',STORE.phone],['Last stock update','28 Dec 2026']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-  <div className="card center"><img className="round" src={pharm} alt="Sample pharmacist"/><h3>Rajesh Kumar Sharma (sample)</h3><p>Registration No. SAMPLE-00000</p><div className="qr"><QRCodeSVG value={location.origin} size={130}/></div><p>Scan to open this website</p></div></div></>}
+  <dl className="card">{[['Drug licence number','Not verified — demo only'],['Licensee','R. K. Sharma (sample)'],['Address',STORE.address],['Phone',STORE.phone],['Last stock update','28 Dec 2026']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  <div className="card center"><img className="round" src={pharm} alt="Sample pharmacist"/><h3>Rajesh Kumar Sharma (sample)</h3><p>Registration details pending verification</p><div className="qr"><QRCodeSVG value={location.origin} size={130}/></div><p>Scan to open this website</p></div></div></>}
+ {page==='checkout'&&<><h1>Review your request</h1><div className="split"><div className="card"><h3>Fulfilment preference</h3><div className="chips">{['pickup','delivery'].map(x=><button key={x} className={method===x?'on':''} onClick={()=>setMethod(x)}>{x==='pickup'?'Store pickup':'Local delivery'}</button>)}</div>{method==='delivery'&&<p className="note">Delivery eligibility, district, fees and applicable restrictions must be confirmed by the licensed pharmacy.</p>}{needsRx&&<><h3>Prescription review</h3><p>Prescription items require a valid prescription and pharmacist review. Do not upload real medical documents to this demo.</p><button className="btn ghost" onClick={()=>setRx(!rx)}>{rx?'Sample prescription attached — remove':'Attach sample prescription'}</button></>}<label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I understand this is a simulation, not a purchase or medical service.</label><button className="btn" disabled={!count||!consent||(needsRx&&!rx)} onClick={()=>{setRequest({id:'DEMO-'+Date.now().toString().slice(-6),count,total,method,needsRx});location.hash='track'}}>Submit demo request</button></div><div className="card"><h3>Estimated subtotal</h3><h2>{rs(total)}</h2><p>{count} items · Delivery fees not included</p></div></div></>}
+ {page==='track'&&<><h1>Request status</h1><div className="card">{request?<><h3>{request.id}</h3><p>{request.count} items · {rs(request.total)} · {request.method}</p><ol className="timeline"><li>Demo request created</li><li>{request.needsRx?'Prescription review pending':'Availability review pending'}</li><li>Fulfilment not authorised</li></ol><p className="note">Simulation only. Nothing has been sent to a pharmacy.</p><button className="btn ghost" onClick={()=>{setRequest(null);setRx(false);setConsent(false)}}>Clear request</button></>:<p>No demo request in this session.</p>}</div></>}
+ {page==='contact'&&<><h1>Contact & support</h1><div className="card"><h3>Speak to your pharmacy</h3><p>Phone, WhatsApp, email and grievance officer details will be enabled after verification. No messages are sent in this demo.</p><a className="btn ghost" href="#store">View store information</a></div></>}
+ {page==='compliance'&&<><h1>Safety & Policies</h1><p>Demonstration of a compliance-oriented pharmacy website. Not a licensed online pharmacy.</p><div className="policy">{[
+ ['Licensing & pharmacist','Retail drug licence, licensed premises, pharmacist registration and responsible contact must be verified before launch.'],
+ ['Prescription medicines','Schedule H, H1 and X medicines require a valid prescription. A registered pharmacist must supervise dispensing. Upload alone is not approval.'],
+ ['Restricted products & delivery','Controlled drugs and other restricted items are excluded from this demo. Local delivery is subject to applicable law, licensing and eligibility checks.'],
+ ['Pricing & invoices','All catalogue prices and stock are illustrative. Actual MRP, final charges, manufacturer, pack and applicable taxes must be verified. A valid invoice and required records must be maintained by the seller.'],
+ ['Privacy policy','This demo does not transmit or store prescriptions, patient details or payment information. Request state is held in browser memory and cleared on reload. Do not enter personal medical information.'],
+ ['Returns & cancellations','No real orders are accepted. A live pharmacy must publish its cancellation and refund terms, including remedies for defective, wrong or damaged products, subject to applicable law.'],
+ ['Grievance redressal','Verified grievance officer name, email, telephone and complaint process must be configured before launch.'],
+ ['Terms of use','Educational demonstration only. No diagnosis, medical advice, sale, payment or dispensing takes place. Consult a qualified healthcare professional.']
+ ].map(([t,d])=><details className="card" key={t}><summary>{t}</summary><p>{d}</p></details>)}</div><p><a href="https://cdsco.gov.in/" target="_blank" rel="noreferrer">Official CDSCO resources ↗</a></p></>}
  {page==='upload'&&<Upload/>}
  </main>
- <footer><b>{STORE.name}</b><p>{STORE.address}<br/>{STORE.hours}</p></footer>
+ <footer><b>{STORE.name}</b><p>{STORE.address}<br/>{STORE.hours}</p><a href="#compliance">Safety, Privacy & Terms</a> · <a href="#contact">Grievance & Contact</a></footer>
  <div className="bar"><a className="btn ghost" href="#cart">Cart ({count})</a><a className="btn" href={TEL}>Call now</a></div>
  </>
 }
